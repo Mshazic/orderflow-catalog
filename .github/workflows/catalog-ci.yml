@@ -1,0 +1,25 @@
+name: Catalog image pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Catalog source
+        uses: actions/checkout@v7.0.1
+      - name: Run Catalog tests
+        shell: bash
+        run: sh tests/catalog_test.sh
+      - name: Build Catalog image
+        shell: bash
+        run: docker build --tag "catalog:${GITHUB_SHA}" .
+      - name: Run Catalog image
+        shell: bash
+        run: docker run --rm "catalog:${GITHUB_SHA}" --once
