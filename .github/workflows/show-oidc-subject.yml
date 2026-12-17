@@ -1,0 +1,21 @@
+name: Show OIDC subject
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  show:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Print immutable subject for main
+        shell: bash
+        run: |
+          repository_name="${GITHUB_REPOSITORY#*/}"
+          printf 'repo:%s@%s/%s@%s:ref:refs/heads/main\n' \
+            "$GITHUB_REPOSITORY_OWNER" \
+            "$GITHUB_REPOSITORY_OWNER_ID" \
+            "$repository_name" \
+            "$GITHUB_REPOSITORY_ID"
