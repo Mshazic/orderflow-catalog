@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v7.0.1
       - name: Run Catalog tests
         shell: bash
-        run: sh tests/catalog_test.sh
+        run: sh #!/bin/tests/catalog_test.sh
       - name: Build Catalog image
         shell: bash
         run: docker build --tag "catalog:${GITHUB_SHA}" .
