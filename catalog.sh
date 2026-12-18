@@ -2,7 +2,7 @@
 set -eu
 
 print_catalog() {
-  printf '%s\n' '{"service":"catalog","status":"ok","items":[{"sku":"NW-101","name":"Keyboard"},{"sku":"NW-102","name":"Mouse"}]}'
+    printf '%s\n' '{"service":"catalog","status":"ok","items":[{"sku":"NW-101","name":"Keyboard"},{"sku":"NW-102","name":"Wireless Mouse"}]}'
 }
 
 print_catalog
