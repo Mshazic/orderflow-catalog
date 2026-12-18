@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v7.0.1
       - name: Run Catalog tests
         shell: bash
-        run: sh #!/bin/tests/catalog_test.sh
+        run: sh tests/catalog_test.sh
       - name: Build Catalog image
         shell: bash
         run: docker build --tag "catalog:${GITHUB_SHA}" .
@@ -33,7 +33,6 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-
       - name: Log in to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2.1.7
