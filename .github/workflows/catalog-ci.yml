@@ -88,17 +88,13 @@ jobs:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
           image_uri="${REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
-          bash scripts/update-image.sh \
-            "$image_uri" \
-            "$GITHUB_SHA" \
-            gitops/apps/catalog/deployment.yaml
-          cd gitops
-          git config user.name "orderflow-catalog-ci"
-          git config user.email "orderflow-catalog-ci@example.invalid"
-          git add apps/catalog/deployment.yaml
-          if git diff --cached --quiet; then
-            printf '%s\n' 'GitOps configuration already points to this image'
+          if out=$(aws ecr describe-images \
+              --repository-name "${ECR_REPOSITORY}" \
+              --image-ids imageTag="${IMAGE_TAG}" 2>&1); then
+            echo "Tag ${IMAGE_TAG} already exists, skipping push"
+          elif echo "$out" | grep -q ImageNotFoundException; then
+            docker push "${image_uri}"
           else
-            git commit -m "Deploy catalog ${IMAGE_TAG}"
-            git push origin HEAD:main
+            echo "$out"
+            exit 1
           fi
