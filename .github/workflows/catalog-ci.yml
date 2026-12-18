@@ -5,6 +5,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   id-token: write
   contents: read
@@ -12,6 +16,7 @@ permissions:
 env:
   AWS_REGION: us-east-1
   ECR_REPOSITORY: orderflow-catalog
+  IMAGE_TAG: ${{ github.sha }}
 
 jobs:
   publish:
@@ -19,27 +24,52 @@ jobs:
     steps:
       - name: Check out Catalog source
         uses: actions/checkout@v7.0.1
+
       - name: Run Catalog tests
         shell: bash
         run: sh tests/catalog_test.sh
+
       - name: Build Catalog image
         shell: bash
-        run: docker build --tag "catalog:${GITHUB_SHA}" .
+        run: docker build --tag "catalog:${IMAGE_TAG}" .
+
       - name: Run Catalog image
         shell: bash
-        run: docker run --rm "catalog:${GITHUB_SHA}" --once
+        run: docker run --rm "catalog:${IMAGE_TAG}" --once
+
+      - name: Scan Catalog image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: catalog:${{ github.sha }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          scanners: vuln
+          severity: CRITICAL
+          version: v0.74.0
+
       - name: Configure short-lived AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.2.4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+
       - name: Log in to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2.1.7
-      - name: Push latest image
+
+      - name: Publish immutable image when absent
         shell: bash
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
         run: |
-          docker tag "catalog:${GITHUB_SHA}" "${REGISTRY}/${ECR_REPOSITORY}:latest"
-          docker push "${REGISTRY}/${ECR_REPOSITORY}:latest"
+          image_uri="${REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
+          if aws ecr describe-images \
+            --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag="$IMAGE_TAG" \
+            --region "$AWS_REGION" >/dev/null 2>&1; then
+            printf 'Image %s already exists; reusing it\n' "$image_uri"
+          else
+            docker tag "catalog:${IMAGE_TAG}" "$image_uri"
+            docker push "$image_uri"
+          fi
